@@ -4,8 +4,9 @@ import { CalendarDays, Clock, ExternalLink, MapPin, Ticket, Train, WalletCards }
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './styles.css';
+import { confirmedTrip, lodging as hotels, lodgingNotice } from './tripDates';
 
-const APP_VERSION = '2026-08-17-cache-v10-free-labels';
+const APP_VERSION = '2026-11-11-confirmed-stays';
 window.__JAPAN_TRIP_VERSION__ = APP_VERSION;
 
 if ('serviceWorker' in navigator) {
@@ -214,24 +215,27 @@ const dayPlans = {
   ]
 };
 
+const updatedTripDays = confirmedTrip(itinerary, dayPlans);
+
 const extras = [
   { city:'טוקיו', title:'יום בונוס/החלפה', text:'מוזיאון גיבלי + פארק אינוקאשירה + קיצ׳יג׳וג׳י, מקדש נזו + יאנאקה גינזה, גוטוקוג׳י + שימוקיטזאווה. אלו לא נכנסים בנוחות אם מתעקשים גם על האקונה בתוך 5 ימי טוקיו, אז שמתי אותם במפה כנקודות להחלפה.' },
   { city:'אוסקה', title:'אם מוסיפים עוד יום מלא', text:'שיטנו־ג׳י → טירת אוסקה → קאיוקאן/טמפוזאן → אומדה סקיי בערב. יום הימג׳י: טירת הימג׳י + גני קוקואן, ועדיף לא לשלב בו את סנסו־ג׳י כי הוא בטוקיו.' },
-  { city:'קיוטו', title:'קצב מומלץ', text:'4 ימים בקיוטו זה מצוין. פושימי+נארה באותו יום עובד, אבל להתחיל מוקדם כדי לא להיתקע בעומס.' }
+  { city:'קיוטו', title:'לפי ההזמנה המאומתת', text:'3 לילות, 10–13.5.2027, באזור תחנת קיוטו. יום ההגעה ויום העזיבה הם ימים חלקיים. פושימי ונארה מוצעים ל־12.5; ביקור צפון קיוטו ב־13.5 תלוי בזמן.' },
+  { city:'האקונה', title:'חלופה בלבד', text:'10.5 הוא כעת יום מעבר לקיוטו, לא טיול יום בהאקונה. אפשר להחליף את 9.5 בהאקונה רק לאחר אימות הלינה והזמנים; אין לשלב באותו יום גם מינאטו ואודייבה.' }
 ];
 
 const transfers = [
   { from:'נריטה', to:'מרכז טוקיו', route:'Narita Express או Keisei Skyliner', time:'כ־50–75 דקות', note:'ביום הנחיתה לבחור לפי אזור המלון: Ueno/Asakusa נוח עם Keisei; Shinjuku/Shibuya/Tokyo Station נוח עם Narita Express.' },
   { from:'טוקיו', to:'האקונה', route:'רכבת Odakyu Romancecar משינג׳וקו או שינקנסן לאודווארה + רכבת מקומית', time:'כ־85–120 דקות לכל כיוון', note:'לטיול יום כדאי לצאת מוקדם ולשקול Hakone Freepass.' },
-  { from:'טוקיו', to:'קיוטו', route:'שינקנסן Tokaido', time:'כ־2:15–2:40 שעות', note:'להזמין מקומות מראש סביב Golden Week/סופי שבוע; לשבת בצד ימין מטוקיו לקיוטו אם רוצים סיכוי לפוג׳י.' },
+  { from:'טוקיו · 10.5.2027', to:'קיוטו · כניסה למלון המאומת', route:'שינקנסן טוקאידו', time:'כ־2:15–2:40 שעות ברכבת בלבד', note:'כניסה ל־Daiwa Roynet Kyoto Ekimae Premier ב־10.5. הלינה הקודמת ב־9–10.5 אינה מאומתת; להוסיף זמן למזוודות ולהגעה לתחנה.' },
   { from:'קיוטו', to:'נארה', route:'JR Nara Line או Kintetsu', time:'כ־35–55 דקות', note:'Kintetsu קרובה יותר לפארק נארה; JR נוחה אם יש פאס מתאים.' },
-  { from:'קיוטו', to:'אוסקה', route:'JR / Hankyu / Keihan לפי אזור הלינה', time:'כ־15–45 דקות', note:'ל־Namba לרוב נוח להגיע דרך Osaka/Umeda או ברכבות פרטיות, תלוי במלון.' },
+  { from:'קיוטו · צ׳ק אאוט 13.5.2027', to:'אוסקה · מעבר מוצע', route:'רכבת לפי תחנות היציאה והמלון שיאומת', time:'כ־15–45 דקות בין התחנות, בהתאם לשירות', note:'הלינה באוסקה אינה מאומתת. המסלול מציע לאסוף מזוודות מהמלון באזור תחנת קיוטו ולנסוע ב־13.5.' },
   { from:'אוסקה', to:'הימג׳י', route:'שינקנסן מ־Shin-Osaka או JR Special Rapid', time:'כ־30 דקות בשינקנסן / כ־60 דקות ב־JR', note:'הטירה במרחק הליכה/אוטובוס קצר מתחנת Himeji.' },
-  { from:'אוסקה', to:'טוקיו', route:'שינקנסן Tokaido', time:'כ־2:30–3:00 שעות', note:'ביום הטיסה להשאיר מרווח גדול ולהגיע לנריטה סביב 16:55 לטיסה ב־19:55.' },
-  { from:'טוקיו', to:'נריטה', route:'Narita Express / Keisei Skyliner', time:'כ־40–75 דקות', note:'לבדוק טרמינל ולצאת מהעיר סביב 15:30–16:00 ביום החזרה.' }
+  { from:'אוסקה · 15.5.2027 מוצע', to:'טוקיו · לילה אחרון מוצע', route:'שינקנסן טוקאידו', time:'כ־2:30–3:00 שעות ברכבת בלבד', note:'חזרה יום לפני הטיסה, ולא ב־16.5. המלונות באוסקה ובטוקיו האחרונה טעונים אישור; זמני הגישה תלויים בהם.' },
+  { from:'טוקיו · 16.5.2027', to:'נריטה · המראה 19:55', route:'נריטה אקספרס או קייסיי, בהתאם למלון ולטרמינל', time:'תלוי תחנת יציאה; יש לבדוק מסלול מלא בזמן אמת', note:'יעד הגעה 16:55. יציאה מוצעת מהמלון 14:30–15:00, בכפוף למיקומו ולזמני הרכבות. מלון הלילה האחרון טרם אומת.' }
 ];
 
-const hotels = [
+const previousHotelRecommendations = [
   {
     dates:'5–9.5',
     city:'טוקיו · 4 לילות',
@@ -771,20 +775,36 @@ function App(){
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [selectedDay, setSelectedDay] = useState(1);
   const [editMode, setEditMode] = useState(false);
-  const defaultTripDays = useMemo(() => itinerary.map(day => ({
-    ...day,
-    schedule: (dayPlans[day.day] ?? []).map(([time, title, detail]) => ({ time, title, detail }))
-  })), []);
+  const defaultTripDays = useMemo(() => updatedTripDays, []);
   const [tripDays, setTripDays] = useState(() => {
     try {
-      const saved = localStorage.getItem('japan-custom-trip-days-v1');
-      return saved ? JSON.parse(saved) : defaultTripDays;
+      const saved = localStorage.getItem('japan-custom-trip-days-v2-confirmed-stays');
+      if (saved) return JSON.parse(saved);
+      const legacy = localStorage.getItem('japan-custom-trip-days-v1');
+      if (!legacy) return defaultTripDays;
+      const oldDays = JSON.parse(legacy);
+      if (!Array.isArray(oldDays)) return defaultTripDays;
+      // Preserve custom edits, but replace only fields identical to old defaults.
+      return defaultTripDays.map(current => {
+        const savedDay = oldDays.find(day => day.day === current.day);
+        const oldDefault = itinerary.find(day => day.day === current.day);
+        if (!savedDay || !oldDefault) return current;
+        const merged = {...current};
+        for (const field of ['city','area','stay','summary','items','schedule']) {
+          const previous = field === 'schedule' ? (dayPlans[current.day] ?? []).map(([time,title,detail]) => ({time,title,detail})) : oldDefault[field];
+          if (savedDay[field] !== undefined && JSON.stringify(savedDay[field]) !== JSON.stringify(previous)) {
+            merged[field] = savedDay[field];
+            merged.needsReview = true;
+          }
+        }
+        return merged;
+      });
     } catch {
       return defaultTripDays;
     }
   });
   useEffect(() => {
-    localStorage.setItem('japan-custom-trip-days-v1', JSON.stringify(tripDays));
+    localStorage.setItem('japan-custom-trip-days-v2-confirmed-stays', JSON.stringify(tripDays));
   }, [tripDays]);
   const selected = places.find(p => p.id === selectedId) ?? places[0];
   const filtered = useMemo(() => {
@@ -835,7 +855,7 @@ function App(){
   };
   const resetPlan = () => {
     setTripDays(defaultTripDays);
-    localStorage.removeItem('japan-custom-trip-days-v1');
+    localStorage.removeItem('japan-custom-trip-days-v2-confirmed-stays');
   };
 
   return <main>
@@ -844,6 +864,9 @@ function App(){
         <button key={page} onClick={() => goToPage(page)} className={activePage === page ? 'activeNav' : ''}>{label}</button>
       ))}
     </nav>
+    <section className="notice" aria-label="תאריכי לינה מאומתים"><b>עדכון תכנון · 4–16.5.2027: </b>{lodgingNotice}
+      {tripDays.some(day => day.needsReview) && <p>נשמרו עריכות אישיות מהגרסה הקודמת. יש לבדוק אותן מול התאריכים המאומתים; אפשר לאפס למסלול המעודכן באמצעות איפוס המסלול.</p>}
+    </section>
 
     <section className={`pageSection ${activePage === 'home' ? 'activePage' : ''}`}>
     <section className="hero">
@@ -858,15 +881,15 @@ function App(){
         </div>
       </div>
       <div className="heroCard">
-        <strong>4.5–16.5 · 12 ימים</strong>
-        <span><CalendarDays size={18}/> 5 לילות טוקיו</span>
-        <span><Train size={18}/> 4 לילות קיוטו</span>
-        <span><MapPin size={18}/> אוסקה קצרה + חלופות</span>
+        <strong>4–16.5.2027 · 13 תאריכים, כולל טיסות</strong>
+        <span><CalendarDays size={18}/> טוקיו: 5–9.5 · 4 לילות מאומתים</span>
+        <span><Train size={18}/> קיוטו: 10–13.5 · 3 לילות מאומתים</span>
+        <span><MapPin size={18}/> יתר הלינות: נדרש אימות</span>
       </div>
     </section>
 
     <section className="notice">
-      <b>הערת תכנון חשובה:</b> כדי להכניס 5 ימי טוקיו + 4 ימי קיוטו + אוסקה בתוך חלון הטיסות, אוסקה יוצאת צפופה. לכן הוספתי באתר גם “חלופות/אם מוסיפים יום” עבור קאיוקאן, אומדה סקיי והימג׳י.
+      <b>הערת תכנון חשובה:</b> היציאה מהמלון בטוקיו ב־9.5 והכניסה לקיוטו ב־10.5. חסר אישור ללילה שביניהן. המסלול מציע אוסקה מ־13.5 וחזרה לטוקיו ב־15.5, אך אין עדיין אישורי מלונות לתאריכים האלה. גיבלי, האקונה והימג׳י נשארים חלופות ולא תוספות לאותו יום.
     </section>
     <DidYouKnowTicker />
     <InfoCards items={homeLearningCards} />
@@ -1025,19 +1048,19 @@ function App(){
     </section>
 
     <section className={`hotels pageSection ${activePage === 'hotels' ? 'activePage' : ''}`} id="hotels">
-      <h2>מלונות מומלצים לפי לילות</h2>
+      <h2>מלונות ולינות · מאומתים ומה שעוד חסר</h2>
       <InfoCards items={pageEnhancements.hotels} />
       <div className="hotelGrid">
         {hotels.map(hotel => <article key={hotel.dates}>
           <p className="hotelDates">{hotel.dates}</p>
           <h3>{hotel.city}</h3>
-          <span className="hotelArea">אזור מומלץ: {hotel.area}</span>
-          <div className="hotelPick">הבחירה שלי: {hotel.pick}</div>
+          <span className="hotelArea">אזור: {hotel.area}</span>
+          <div className="hotelPick">{hotel.pick}</div>
           <p>{hotel.why}</p>
           <ul>{hotel.alternatives.map(a => <li key={a}>{a}</li>)}</ul>
           <div className="hotelLinks">
-            <a href={hotel.link} target="_blank" rel="noreferrer">קישור למלון <ExternalLink size={14}/></a>
-            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hotel.pick)}`} target="_blank" rel="noreferrer">לפתוח במפות <ExternalLink size={14}/></a>
+            {hotel.link && <a href={hotel.link} target="_blank" rel="noreferrer">קישור למלון <ExternalLink size={14}/></a>}
+            {hotel.link && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hotel.pick)}`} target="_blank" rel="noreferrer">לפתוח במפות <ExternalLink size={14}/></a>}
           </div>
         </article>)}
       </div>
