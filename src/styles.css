@@ -296,3 +296,11 @@ input,textarea,select{color:var(--ink)}
   .topbar{border-radius:28px}
   .topbar button{font-size:14px;padding:10px 4px;border-radius:999px}
 }
+
+/* Nav: one row on desktop, max two rows on mobile */
+.topbar{flex-wrap:nowrap}
+.topbar button{white-space:nowrap}
+@media (max-width:760px){
+  .topbar{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;padding:5px!important;border-radius:22px!important}
+  .topbar button{min-height:40px!important;padding:7px 2px!important;font-size:12px!important;border-radius:999px!important}
+}
