@@ -5,6 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './styles.css';
 import { confirmedTrip, lodging as hotels, lodgingNotice } from './tripDates';
+import TranslatePage from './translate';
 
 const APP_VERSION = '2026-11-11-confirmed-stays';
 window.__JAPAN_TRIP_VERSION__ = APP_VERSION;
@@ -828,7 +829,8 @@ function App(){
     ['hotels', 'מלונות'],
     ['transfers', 'הגעה'],
     ['nearby', 'בסביבה'],
-    ['shopping', 'קניות']
+    ['shopping', 'קניות'],
+    ['translate', 'תרגום']
   ];
   const updateDay = (dayNumber, field, value) => {
     setTripDays(days => days.map(day => day.day === dayNumber ? { ...day, [field]: value } : day));
@@ -878,6 +880,7 @@ function App(){
           <button className="primaryAction" onClick={() => goToPage('map')}>לפתוח את המפה</button>
           <button className="secondaryAction" onClick={() => goToPage('route')}>לראות את הימים</button>
           <button className="secondaryAction moneyAction" onClick={() => goToPage('calculator')}>מחשבון המרה</button>
+          <button className="secondaryAction" onClick={() => goToPage('translate')}>תרגום ליפנית 🇯🇵</button>
         </div>
       </div>
       <div className="heroCard">
@@ -1098,6 +1101,10 @@ function App(){
 
     <div className={`pageSection ${activePage === 'calculator' ? 'activePage' : ''}`}>
       <MoneyCalculator />
+    </div>
+
+    <div className={`pageSection ${activePage === 'translate' ? 'activePage' : ''}`}>
+      <TranslatePage />
     </div>
 
     <footer>
